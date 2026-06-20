@@ -1,0 +1,110 @@
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+local hum = char:WaitForChild("Humanoid")
+
+-- STATES
+local fly = false
+local noclip = false
+local invisible = false
+
+-- UI
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "Panel"
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 150, 0, 200)
+frame.Position = UDim2.new(0, 20, 0.3, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+
+local function makeButton(text, posY)
+    local b = Instance.new("TextButton", frame)
+    b.Size = UDim2.new(1, 0, 0, 50)
+    b.Position = UDim2.new(0, 0, 0, posY)
+    b.Text = text
+    b.BackgroundColor3 = Color3.fromRGB(60,60,60)
+    b.TextColor3 = Color3.new(1,1,1)
+    return b
+end
+
+local flyBtn = makeButton("Fly: OFF", 0)
+local noclipBtn = makeButton("Noclip: OFF", 50)
+local invisBtn = makeButton("Invisible: OFF", 100)
+
+-- FLY SYSTEM
+local bv, bg
+
+local function updateFly()
+    if fly then
+        bv = Instance.new("BodyVelocity", hrp)
+        bv.Velocity = Vector3.new(0,0,0)
+        bv.MaxForce = Vector3.new(1e5,1e5,1e5)
+
+        bg = Instance.new("BodyGyro", hrp)
+        bg.MaxTorque = Vector3.new(1e5,1e5,1e5)
+        bg.CFrame = hrp.CFrame
+    else
+        if bv then bv:Destroy() end
+        if bg then bg:Destroy() end
+    end
+end
+
+-- NOCLIP SYSTEM
+game:GetService("RunService").Stepped:Connect(function()
+    if noclip and char then
+        for _, v in pairs(char:GetDescendants()) do
+            if v:IsA("BasePart") then
+                v.CanCollide = false
+            end
+        end
+    end
+end)
+
+local function resetCollision()
+    for _, v in pairs(char:GetDescendants()) do
+        if v:IsA("BasePart") then
+            v.CanCollide = true
+        end
+    end
+end
+
+-- INVISIBLE SYSTEM
+local savedTransparency = {}
+
+local function setInvisible(state)
+    for _, v in pairs(char:GetDescendants()) do
+        if v:IsA("BasePart") then
+            if state then
+                savedTransparency[v] = v.Transparency
+                v.Transparency = 1
+            else
+                v.Transparency = savedTransparency[v] or 0
+            end
+        elseif v:IsA("Decal") then
+            v.Transparency = state and 1 or 0
+        end
+    end
+end
+
+-- BUTTONS
+
+flyBtn.MouseButton1Click:Connect(function()
+    fly = not fly
+    flyBtn.Text = "Fly: " .. (fly and "ON" or "OFF")
+    updateFly()
+end)
+
+noclipBtn.MouseButton1Click:Connect(function()
+    noclip = not noclip
+    noclipBtn.Text = "Noclip: " .. (noclip and "ON" or "OFF")
+
+    if not noclip then
+        resetCollision()
+    end
+end)
+
+invisBtn.MouseButton1Click:Connect(function()
+    invisible = not invisible
+    invisBtn.Text = "Invisible: " .. (invisible and "ON" or "OFF")
+    setInvisible(invisible)
+end)
